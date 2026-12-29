@@ -1,0 +1,34 @@
+name: Security and Quality Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verification HTML
+        run: npx --yes htmlhint "**/*.html"
+
+      - name: Recherche de secrets
+        run: |
+          if git grep -IlE '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|AKIA[A-Z0-9]{16})' -- . ':!.github/workflows/*'; then
+            echo "Secret potentiel detecte"
+            exit 1
+          fi
+
+      - name: Verification terminee
+        run: echo "Controles termines avec succes"
